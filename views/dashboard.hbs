@@ -1,0 +1,125 @@
+<div style="max-width: 600px; margin: 60px auto; padding: 0 20px; font-family: 'Segoe UI', sans-serif;">
+    <div class="container" style="background: #fff; border: 1px solid #ddd; border-radius: 12px; padding: 40px; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
+        
+        <h2 style="margin-bottom: 25px; border-bottom: 2px solid #eee; padding-bottom: 10px; color: #333;">
+            Sesión Activa
+        </h2>
+
+        <div style="margin-bottom: 25px;">
+            <label style="display: block; font-size: 11px; color: #888; text-transform: uppercase; font-weight: bold; letter-spacing: 1px;">
+                Email de la cuenta
+            </label>
+            <p id="userEmail" style="font-size: 18px; color: #000; margin-top: 5px; font-weight: 500;">
+                Cargando...
+            </p>
+        </div>
+
+        <div style="margin-bottom: 30px;">
+            <label style="display: block; font-size: 11px; color: #888; text-transform: uppercase; font-weight: bold; letter-spacing: 1px;">
+                Rango de Usuario
+            </label>
+            <div style="margin-top: 10px;">
+                <span id="userRoleBadge" style="
+                    display: inline-block;
+                    color: #fff; 
+                    padding: 8px 15px; 
+                    border-radius: 6px; 
+                    font-size: 11px; 
+                    font-weight: bold; 
+                    text-transform: uppercase;
+                    min-width: 150px; 
+                    text-align: center;
+                    background: #666;
+                ">
+                    CARGANDO...
+                </span>
+            </div>
+        </div>
+
+        <div style="margin-top: 35px; border-top: 2px solid #eee; padding-top: 25px; margin-bottom: 30px;">
+            <h3 style="margin-bottom: 20px; font-size: 16px; color: #444;">Mis Tableros (API)</h3>
+            <div id="contenedor-tableros" style="display: grid; grid-template-columns: 1fr; gap: 15px;">
+                <p style="color: #999; font-size: 14px; font-style: italic;">Consultando base de datos...</p>
+            </div>
+        </div>
+
+        <div style="margin-bottom: 30px;">
+            <label style="display: block; font-size: 10px; color: #bbb; text-transform: uppercase; font-weight: bold;">Token JWT</label>
+            <div style="background: #f9f9f9; padding: 12px; border-radius: 8px; border: 1px solid #eee; margin-top: 8px;">
+                <p id="userToken" style="word-break: break-all; font-family: monospace; font-size: 10px; color: #aaa; margin: 0; line-height: 1.2;">N/A</p>
+            </div>
+        </div>
+
+        <button onclick="cerrarSesion()" style="background: #000; color: #fff; border: none; padding: 14px; border-radius: 8px; cursor: pointer; width: 100%; font-weight: bold; font-size: 14px;">
+            Cerrar Sesión Segura
+        </button>
+    </div>
+
+    <p style="text-align: center; margin-top: 25px; color: #aaa; font-size: 12px;">
+        KanbanPro v1.0 - Panel de Gestión
+    </p>
+
+    <script>
+        const token = localStorage.getItem('token');
+
+        if (!token) {
+            window.location.href = '/login';
+        } else {
+            const elToken = document.getElementById('userToken');
+            if (elToken) elToken.innerText = token;
+
+            try {
+                const payload = JSON.parse(window.atob(token.split('.')[1]));
+                document.getElementById('userEmail').innerText = payload.email || "Usuario";
+                
+                const badge = document.getElementById('userRoleBadge');
+                if (payload.role === 'admin') {
+                    badge.innerText = 'ADMINISTRADOR';
+                    badge.style.background = '#000';
+                } else {
+                    badge.innerText = 'USUARIO ESTÁNDAR';
+                    badge.style.background = '#888';
+                }
+
+                cargarTablerosDesdeAPI(token);
+
+            } catch (e) {
+                console.error("Error:", e);
+            }
+        }
+
+        async function cargarTablerosDesdeAPI(token) {
+            try {
+                const res = await fetch('/api/tableros', {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                const tableros = await res.json();
+                const contenedor = document.getElementById('contenedor-tableros');
+                
+                if (!tableros || tableros.length === 0) {
+                    contenedor.innerHTML = '<p style="color: #888;">No tienes tableros creados.</p>';
+                    return;
+                }
+
+                contenedor.innerHTML = '';
+                tableros.forEach(t => {
+                    const card = document.createElement('div');
+                    card.style = "background: #fdfdfd; padding: 15px; border-radius: 8px; border: 1px solid #eee; border-left: 5px solid #000;";
+                    card.innerHTML = `
+                        <strong style="display: block; color: #333;">${t.nombre}</strong>
+                        <small style="color: #999;">ID: ${t.id}</small>
+                        <a href="/tablero/${t.id}" style="display: block; margin-top: 10px; font-size: 12px; color: #007bff; text-decoration: none; font-weight: bold;">ABRIR →</a>
+                    `;
+                    contenedor.appendChild(card);
+                });
+            } catch (error) {
+                console.error("Error:", error);
+            }
+        }
+
+        function cerrarSesion() {
+            localStorage.removeItem('token');
+            window.location.href = '/login';
+        }
+    </script>
+</div>

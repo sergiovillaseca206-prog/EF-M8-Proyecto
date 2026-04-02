@@ -1,0 +1,45 @@
+<div class="container">
+    <h2>Iniciar Sesión</h2>
+    <form id="loginForm">
+        <input type="email" name="email" placeholder="Correo electrónico" required>
+        <input type="password" name="password" placeholder="Contraseña" required>
+        <button type="submit">Entrar</button>
+    </form>
+    <a href="/register">¿No tienes cuenta? Regístrate</a>
+</div>
+
+<script>
+    const form = document.getElementById('loginForm');
+
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault(); // 1. Evitamos que la página se refresque
+
+        const formData = new FormData(form);
+        const data = Object.fromEntries(formData);
+
+        try {
+            // 2. Enviamos los datos a tu ruta de autenticación
+            const response = await fetch('/api/auth/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+
+            const result = await response.json();
+
+            if (response.ok) {
+                // Guardamos el Token en el navegador
+                localStorage.setItem('token', result.token);
+                
+                // Saltamos a la página de los tableros
+                window.location.href = '/dashboard'; 
+            } else {
+                // Si el usuario o contraseña están mal
+                alert('Error: ' + (result.error || 'Credenciales incorrectas'));
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            alert('Hubo un problema al conectar con el servidor');
+        }
+    });
+</script>
